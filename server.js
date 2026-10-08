@@ -73,6 +73,7 @@ class Lobby {
     }
 
     kickPlayer(player) {
+        if (this.players.indexOf(player) == -1) return;
         this.reset();
         console.log(`player with name ${player.name} kicked!`);
         player.socket.talk(p.encodePacket([protocol.client.kicked], ["int8"]))
@@ -154,12 +155,12 @@ class Lobby {
             if (player.guessor) continue;
             let addWord = true;
             for (let i = 0; i < this.hints.length; i += 2) {
-                if (this.hints[i].substring(1) == player.clue.toLowerCase()) {
+                if (this.hints[i].substring(1).toLowerCase() == player.clue.toLowerCase()) {
                     this.hints[i] = "!" + this.hints[i].substring(1);
                     addWord = false;
                 }
             }
-            this.hints.push((addWord ? "-" : "!") + player.clue.toLowerCase(), player.name);
+            this.hints.push((addWord ? "-" : "!") + player.clue, player.name);
         }
         console.log(`sending out ${JSON.stringify(this.hints)}`);
         this.updateState();
@@ -170,7 +171,7 @@ class Lobby {
         if (this.gamePhase !== 3) return;
         this.gamePhase = 4;
         for (let i = this.hints.length - 1; i >= 0; i -= 2) {
-            if (this.hints[i - 1][0] === "!") this.hints[i - 1] = `-X${this.hints[i - 1].substring(1)}`;
+            if (this.hints[i - 1][0] === "!") this.hints[i - 1] = `-Xremoved${this.hints[i - 1].substring(1)}`;
         }
         console.log(this.hints);
         this.updateState();
@@ -227,7 +228,7 @@ class Lobby {
 
     submitClue(player, clue, takeback) {
         if (this.gamePhase === 5 && player.host) this.startGame();
-        if (this.gamePhase === 4) this.submitGuess(clue.toLowerCase());
+        if (this.gamePhase === 4) this.submitGuess(clue);
         if (this.gamePhase !== 2) return;
         for (let i of this.players) {
             if (player !== i) continue;
@@ -404,7 +405,7 @@ const sockets = {
                     if (!this.playerInstance.host) break;
                     const d = p.decodePacket(reader, ["int8", "int8"]);
                     if (!this.playerInstance.lobby.players[d[1]]) break;
-                    this.playerInstance.lobby.players[d[1]].socket.close();
+                    this.playerInstance.lobby.kickPlayer(this.playerInstance.lobby.players[d[1]]);
                     break;
                 }
                 // end the game
@@ -414,6 +415,11 @@ const sockets = {
                     if (!this.playerInstance.lobby || this.playerInstance.lobby.gamePhase !== 5) break;
                     this.playerInstance.lobby.gamePhase = 99;
                     this.playerInstance.lobby.updateState();
+                    break;
+                }
+                // heartbeat back to the client like a good little server
+                case protocol.server.heartbeat: {
+                    this.talk(p.encodePacket([protocol.client.heartbeat], ["int8"]));
                     break;
                 }
                 // if an unknown packet header is found, log the header for potential troubleshooting
@@ -426,7 +432,7 @@ const sockets = {
 
         // if the socket is closed or disconnected, find the player and remove it from the lobby
         close() {
-            if (this.playerInstance) {
+            if (this.playerInstance && this.playerInstance.lobby) {
                 this.playerInstance.lobby.kickPlayer(this.playerInstance);
             }
             this.playerInstance = null;

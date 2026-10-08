@@ -28,7 +28,7 @@
         <div id="lobbycodeholder"></div>
         <div id="infoholder" class="center"></div>
         <div id="wordholder" class="center bold"></div>
-        <input id="wordinput" class="wordinput" placeholder="Type Your Hint" maxlength="20" class="hidden" pattern="[^\\s]+">
+        <input id="wordinput" class="wordinput" placeholder="Type Your Hint" maxlength="32" class="hidden" pattern="[^\\s]+">
         <button id="wordsubmit" class="wordsubmit hidden">Submit</button>
         <div id="hintholder"></div>
     </div>
@@ -67,14 +67,16 @@
         <button id="markcorrectbutton" class="kickbutton">Mark Correct</button>
     </div>
     <div id="disconnectedpopup" class="page hidden">
-        <div class="pagecover"></div>
+        <div class="pagecover" style="left:0; width: 100vw;"></div>
         <div id="removewordholder" class="popup center" style="top: 20vh; height: 60vh;">
-            You have been kicked/removed from the game<br>please reload to rejoin
+            You have been kicked or disconnected<br>To try and rejoin, please reload
         </div>
     </div>
     <div id="endgameanalysis" class="hidden">
         
     </div>
+
+    <div id="waitingSpinner"></div>
 </body>
 <script src="index.js" type="module"></script>
 

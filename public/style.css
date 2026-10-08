@@ -408,3 +408,17 @@ body {
     position: relative;
     font-weight: bold;
 }
+
+#waitingSpinner {
+    display: none;
+}
+
+.invalid {
+    background-color: var(--veryLightRed);
+}
+.invalid:hover {
+    background-color: var(--lightRed);
+}
+.invalid:focus {
+    background-color: var(--veryLightRed);
+}

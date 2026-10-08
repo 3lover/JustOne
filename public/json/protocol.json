@@ -4,7 +4,8 @@
         "lobbyJoined": 1,
         "update": 2,
         "removeCard": 3,
-        "kicked": 4
+        "kicked": 4,
+        "heartbeat": 5
     },
     "server": {
         "createLobby": 0,
@@ -15,6 +16,7 @@
         "sendClues": 5,
         "kickPlayer": 6,
         "markCorrect": 7,
-        "endGame": 8
+        "endGame": 8,
+        "heartbeat": 9
     }
 }

@@ -51,17 +51,38 @@ class Socket {
         this.socket = null;
         this.connected = false;
         this.pingsocket = false;
+        this.ping = 0;
+        this.beatwait = new Date().getTime();
+        this.awaiting = 0;
     }
 
     // attempts to form a connection with the websocket server (wss), if one doesn't already exist
     connect() {
         if (this.socket !== null) return;
-        this.socket = new WebSocket("wss://" + location.host + "/wss");
+        console.log("attempting to connect")
+        this.socket = new WebSocket("ws://" + location.host + "/wss");
         this.socket.binaryType = "arraybuffer";
         this.socket.onopen = () => this.open();
         this.socket.onmessage = (data) => this.message(data);
         this.socket.onerror = (error) => this.error(error);
         this.socket.onclose = (reason) => this.close(reason);
+        setTimeout(() => {this.heartbeat()}, 1000);
+    }
+
+    // heartbeats the server, to ensure we are actually connected to the lobby. If this fails
+    // if this fails, we ask if user wants to attempt to reconnect to the lobby, and if that fails, reload
+    heartbeat() {
+        if (this.awaiting > 3) {
+            document.getElementById("disconnectedpopup").classList.remove("hidden");
+            this.disconnect();
+            console.log("disconnecting socket due to heartattack");
+            return;
+        }
+        if (this.awaiting >= 1) document.getElementById("waitingSpinner").classList.remove("hidden");
+        this.beatwait = new Date().getTime();
+        this.awaiting++;
+        socket.talk(encodePacket([protocol.server.heartbeat], ["int8"]));
+        setTimeout(() => {this.heartbeat();}, 1000);
     }
 
     // breaks an existing connection, and sends a close event while removing the socket
@@ -281,7 +302,7 @@ class Socket {
                             let holder = document.createElement("div");
                             holder.classList.add("hintbox", "center");
                             holder.innerHTML = `<span class="hintname">${d[8][i + 1]}</span><br>${d[8][i + 0].substring(1)}`;
-                            if (d[8][i + 0][1] === "X") {
+                            if (d[8][i + 0].includes("Xremoved")) {
                                 holder.style.color = "red";
                                 holder.innerHTML = `<span class="hintname">${d[8][i + 1]}</span><br>X`;
                             }
@@ -311,9 +332,9 @@ class Socket {
                             let holder = document.createElement("div");
                             holder.classList.add("hintbox", "center");
                             holder.innerHTML = `<span class="hintname">${d[8][i + 1]}</span><br>${d[8][i + 0].substring(1)}`;
-                            if (d[8][i + 0][1] === "X") {
+                            if (d[8][i + 0].includes("Xremoved")) {
                                 holder.style.color = "red";
-                                holder.innerHTML = `<span class="hintname">${d[8][i + 1]}</span><br>${d[8][i + 0].substring(2)}`;
+                                holder.innerHTML = `<span class="hintname">${d[8][i + 1]}</span><br>${d[8][i + 0].substring(9)}`;
                             }
                             document.getElementById("hintholder").appendChild(holder);
                         }
@@ -445,6 +466,12 @@ class Socket {
                 document.getElementById("disconnectedpopup").classList.remove("hidden");
                 break;
             }
+            // a successful heartbeat, reset our beat. I use 3s for my heartbeats, this is arbitrary though
+            case protocol.client.heartbeat: {
+                this.ping = new Date().getTime() - this.beatwait;
+                this.awaiting = 0;
+                break;
+            }
             // the server has sent an unknown packet header, due to some error. Log the header of the packet for troubleshooting
             default: {
                 console.log(`An unknown code has been recieved: ${reader.getInt8(0)}`);
@@ -532,12 +559,15 @@ document.getElementById("cancelmarkcorrectbutton").addEventListener("click", fun
 
 document.getElementById("wordinput").addEventListener("input", function(e) {
     if (document.getElementById("wordinput").value.indexOf(" ") !== -1) {
-        document.getElementById("wordinput").value = document.getElementById("wordinput").value.replace(/\s/g, '');
+        document.getElementById("wordinput").classList.add("invalid");
+        document.getElementById("wordinput").title = "Spaces are typically not allowed!";
+    } else {
+        document.getElementById("wordinput").classList.remove("invalid");
+        document.getElementById("wordinput").title = "";
     }
 });
 
 document.addEventListener("keydown", function(e) {
-    console.log(e.key)
     if (e.key === "Escape") {
         socket.talk(encodePacket([protocol.server.endGame], ["int8"]));
         console.log("sent");
@@ -555,3 +585,6 @@ function pingRender() {
     }, 1000);
 }
 setInterval(pingRender, 5 * 60 * 1000);
+
+document.getElementById("playernameinput").value = `Random ${Math.floor(100 * Math.random())}`;
+document.getElementById("lobbycodeinput").value = `TestingCode`;
