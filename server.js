@@ -219,10 +219,13 @@ class Lobby {
         this.gamePhase = 5;
         if (guess === this.currentCard) {
             this.points++;
-        } else this.correctGuess = false;
+            this.cardHistory.push("+" + this.currentCard);
+        } else {
+            this.correctGuess = false;
+            this.cardHistory.push("-" + this.currentCard);
+        }
         this.cardsRemaining++;
         this.finalGuess = guess;
-        this.cardHistory.push(this.currentCard);
         this.updateState();
     }
 

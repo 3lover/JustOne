@@ -60,7 +60,7 @@ class Socket {
     connect() {
         if (this.socket !== null) return;
         console.log("attempting to connect")
-        this.socket = new WebSocket("ws://" + location.host + "/wss");
+        this.socket = new WebSocket("wss://" + location.host + "/wss");
         this.socket.binaryType = "arraybuffer";
         this.socket.onopen = () => this.open();
         this.socket.onmessage = (data) => this.message(data);
@@ -415,26 +415,27 @@ class Socket {
                             ];
                             prompts.push(possibilities[Math.floor(possibilities.length * Math.random())], 0);
                         } else {
-                            prompts.push(`Absolutely Fucked`, 1);
+                            prompts.push(`Absolutely Trashed`, 1);
                             let possibilities = [
                                 `I couldn't score that low if I tried.`,
-                                `Wow, you really fucked that one up huh?`,
-                                `Ending the game was probably a good idea, because holy shit that was sad to watch.`,
+                                `Wow, you really trashed that one up huh?`,
+                                `Ending the game was probably a good idea, because holy smokes that was sad to watch.`,
                                 `I'd say good game, but you guys didn't do anything good the entire game.`
                             ];
                             prompts.push(possibilities[Math.floor(possibilities.length * Math.random())], 0);
                         }
 
-                        prompts.push(`\nHere were your prompts for this game:`, 0);
+                        prompts.push(`\nHere were your words for this game:`, 0);
                         for (let hist of d[7]) {
-                            prompts.push(`${hist}`, 1);
+                            prompts.push(`${hist}`, 2);
                         }
 
                         for (let i = 0; i < prompts.length; i += 2) {
                             let elm = document.createElement("p");
                             elm.classList.add("endgameholder");
-                            if (prompts[i + 1]) elm.classList.add("bold2");
-                            elm.innerText = prompts[i];
+                            if (prompts[i + 1] !== 0) elm.classList.add("bold2");
+                            if (prompts[i][0] === "-") elm.style.color = "var(--red)";
+                            if (prompts[i + 1] === 2) elm.innerText = prompts[i].substring(1);
                             document.getElementById("endgameanalysis").appendChild(elm);
                         }
                         break;
@@ -571,6 +572,10 @@ document.addEventListener("keydown", function(e) {
     if (e.key === "Escape") {
         socket.talk(encodePacket([protocol.server.endGame], ["int8"]));
         console.log("sent");
+    }
+
+    if (e.key === "Enter") {
+        document.getElementById("wordsubmit").click();
     }
 });
 
