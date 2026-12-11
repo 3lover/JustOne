@@ -61,6 +61,7 @@ class Socket {
         if (this.socket !== null) return;
         console.log("attempting to connect")
         this.socket = new WebSocket("wss://" + location.host + "/wss");
+        //this.socket = new WebSocket("ws://" + location.host + "/wss");
         this.socket.binaryType = "arraybuffer";
         this.socket.onopen = () => this.open();
         this.socket.onmessage = (data) => this.message(data);
@@ -436,8 +437,10 @@ class Socket {
                             if (prompts[i + 1] !== 0) elm.classList.add("bold2");
                             if (prompts[i][0] === "-") elm.style.color = "var(--red)";
                             if (prompts[i + 1] === 2) elm.innerText = prompts[i].substring(1);
+                            else elm.innerText = prompts[i];
                             document.getElementById("endgameanalysis").appendChild(elm);
                         }
+                        console.log(prompts);
                         break;
                     }
                 }
