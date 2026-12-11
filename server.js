@@ -73,19 +73,80 @@ class Lobby {
     }
 
     kickPlayer(player) {
+        console.log("attempting to remove");
+        if (this.waitingPlayers.indexOf(player) !== -1) {
+            // if it is a spectator we do it quick and easy, in and out
+            this.waitingPlayers.splice(this.waitingPlayers.indexOf(player), 1);
+            player.socket.talk(p.encodePacket([protocol.client.kicked], ["int8"]))
+            player.lobby = null;
+            this.updateState();
+            return;
+        }
         if (this.players.indexOf(player) == -1) return;
-        this.reset();
-        console.log(`player with name ${player.name} kicked!`);
+
+        // remove their player instance and rub it in their face
         player.socket.talk(p.encodePacket([protocol.client.kicked], ["int8"]))
         this.players.splice(this.players.indexOf(player), 1);
         player.lobby = null;
+
+        // if the player was the host or guessor, we just reset no matter what
+        if (player.host || (player.guessor && this.gamePhase !== 5)) {
+            if (player.host && this.players.length > 0) this.players[Math.floor(this.players.length * Math.random())].host = true;
+            this.reset();
+        } else {
+            switch (this.gamePhase) {
+                // we handle kicking players differently depending on the current state of the game
+                // if the lobby is in a waiting state, we just ignore it and stay in phase 0
+                case 0:
+                    this.reset();
+                    break;
+                // if the lobby is in a choosing state (phase 1), replace them if they need to remove
+                case 1:
+                    let sub = -1;
+                    for (let safety = 0; safety < 99; safety++) {
+                        sub = Math.floor(Math.random() * this.players.length);
+                        if (!this.players[sub].guessor) break;
+                    }
+                    if (player.removingOption) {
+                        this.removingPlayers.push(this.players[sub]);
+                        this.removeOption();
+                    } else for (let i = 0; i < this.removingPlayers.length; i++) {
+                        if (this.removingPlayers[i] === player) {
+                            console.log("a player who needs to remove left, replacing them");
+                            this.removingPlayers[i] = this.players[sub];
+                        }
+                    }
+                    break;
+                // if the lobby is in a writing state (phase 2), we only need to start removal if they were the last writer
+                case 2:
+                    let stillWaiting = false;
+                    for (let i of this.players) if (i.waiting) stillWaiting = true;
+                    if (!stillWaiting) this.startRemoval();
+                    break;
+                // in any other state, we don't need to do anything, everything handles itself
+            }
+
+            // if the player was the clue filterer, choose a new one
+            if (player.clueFilterer) {
+                let newFiltererAssigned = false;
+                for (let i = 0; i < this.players.length; i++) {
+                    if (this.players[i].guessor) continue;
+                    this.players[i].clueFilterer = true;
+                    newFiltererAssigned = true;
+                }
+                if (!newFiltererAssigned) {
+                    console.log("Couldn't find a new clue filterer, returning to the waiting room");
+                    this.reset();
+                }
+            }
+        }
+
+        console.log(`player with name ${player.name} kicked!`);
         if (this.players.length === 0) {
             Lobby.lobbies.splice(Lobby.lobbies.indexOf(this));
             console.log(`Lobby with code ${this.code} deleted`);
             return;
         }
-        if (player.host) this.players[Math.floor(this.players.length * Math.random())].host = true;
-        this.reset();
         this.updateState();
     }
 
@@ -180,6 +241,8 @@ class Lobby {
     removeOption(removedWord) {
         if (this.gamePhase !== 1) return;
         console.log(`remaining options: ${this.cardOptions}`)
+        console.log(`remaining removers:`);
+        for (let i of this.removingPlayers) console.log(i.name);
         if (removedWord !== undefined) {
             if (this.cardOptions.indexOf(removedWord) !== -1) this.cardOptions.splice(this.cardOptions.indexOf(removedWord), 1);
             else {

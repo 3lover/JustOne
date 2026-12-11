@@ -593,3 +593,5 @@ function pingRender() {
     }, 1000);
 }
 setInterval(pingRender, 5 * 60 * 1000);
+
+//document.getElementById("playernameinput").value = `Player ${Math.round(Math.random() * 100) / 100}`
