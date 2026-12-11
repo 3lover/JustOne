@@ -19,6 +19,13 @@ async function fetchProtocol() {
 }
 await fetchProtocol();
 
+// fetch all the funny one liners
+let oneLiners = null;
+async function fetchOneLiners() {
+    oneLiners = await (await fetch("./json/onelines.json")).json();
+}
+await fetchOneLiners();
+
 function toggleCorrectness() {
     document.getElementById("markcorrectpopup").classList.remove("hidden");
 }
@@ -360,70 +367,30 @@ class Socket {
                         let percentage = Math.round(100 * d[2]/d[3] * 100)/100;
                         prompts.push(`Or a grade of ${percentage}%`, 0);
                         prompts.push(`\nYour final ranking is:`, 0);
-                        if (percentage === 100) {
-                            prompts.push(`Perfect!`, 1);
-                            let possibilities = [
-                                `Just do that every time and you'll be set.`,
-                                `Did you cheat or something?`,
-                                `Why are you celebrating, even a stopped clock is right twice a day.`,
-                                `You did it, you mastered the art of basic communication! Now try reading a book or something.`
-                            ];
-                            prompts.push(possibilities[Math.floor(possibilities.length * Math.random())], 0);
-                        } else if (percentage >= 85) {
-                            prompts.push(`Good`, 1);
-                            let possibilities = [
-                                `I'd say you did good, but I don't like to encourage mediocrity.`,
-                                `I guess we can't all be perfect.`,
-                                `You did ok I guess, but next time maybe try not getting any wrong.`,
-                                `It looks like you might be ready to try some big kid words next time.`
-                            ];
-                            prompts.push(possibilities[Math.floor(possibilities.length * Math.random())], 0);
-                        } else if (percentage >= 70) {
-                            prompts.push(`Fine`, 1);
-                            // example
-                            let possibilities = [
-                                `Most people try to get as many right as possible, but I hope you guys had fun doing whatever the hell that was instead.`,
-                                `Try harder next time and you might even be able to do better!`,
-                                `I'm not going to lie to you, which makes this akward because you kinda sucked.`,
-                                `You got a passing grade, at least so long as you are a 'Cs get degrees' type of person.`
-                            ];
-                            prompts.push(possibilities[Math.floor(possibilities.length * Math.random())], 0);
-                        } else if (percentage >= 55) {
-                            prompts.push(`Ok`, 1);
-                            let possibilities = [
-                                `If it was up to me you wouldn't even get a participation award, but I guess you tried your 'best'.`,
-                                `Maybe you should play something simpler like Chutes and Ladders or Candy Land next time.`,
-                                `Keep in mind the target audience of this game is literate people.`,
-                                `I'd explain how bad you guys did, but based on what I just saw you wouldn't understand.`
-                            ];
-                            prompts.push(possibilities[Math.floor(possibilities.length * Math.random())], 0);
-                        } else if (percentage >= 40) {
-                            prompts.push(`Bad`, 1);
-                            let possibilities = [
-                                `If the group is only as strong as its weakest link, your group is missing a link.`,
-                                `That was a complete trainwreck, maybe it is time to throw in the towel?`,
-                                `It might be a good idea to actually know the rules if you choose to play again.`,
-                                `I've seen better performances from children playing recorders.`
-                            ];
-                            prompts.push(possibilities[Math.floor(possibilities.length * Math.random())], 0);
-                        } else if (percentage >= 20) {
-                            prompts.push(`Trash`, 1);
-                            let possibilities = [
-                                `I'd say something sarcastic, but I don't think I could embarass you any more than you just did yourselves.`,
-                                `You couldn't waterboard this game out of me.`,
-                                `What you just did is like getting a 20% on a True or False test.`,
-                                `Most toddlers have better diction than you guys.`
-                            ];
-                            prompts.push(possibilities[Math.floor(possibilities.length * Math.random())], 0);
-                        } else {
-                            prompts.push(`Absolutely Trashed`, 1);
-                            let possibilities = [
-                                `I couldn't score that low if I tried.`,
-                                `Wow, you really trashed that one up huh?`,
-                                `Ending the game was probably a good idea, because holy smokes that was sad to watch.`,
-                                `I'd say good game, but you guys didn't do anything good the entire game.`
-                            ];
-                            prompts.push(possibilities[Math.floor(possibilities.length * Math.random())], 0);
+
+                        let ranks = [
+                            ["Perfect", 100],
+                            ["Half Decent", 90],
+                            ["Acceptable", 80],
+                            ["OK", 70],
+                            ["Mediocre", 60],
+                            ["Bad", 50],
+                            ["Very Bad", 40],
+                            ["Awful", 30],
+                            ["Terrible", 20],
+                            ["Pathetic", 10],
+                            ["Complete Trash", 0]
+                        ];
+                        for (let rank of ranks) if (percentage >= rank[1]) {
+                            prompts.push(rank[0], 1);
+                            break;
+                        }
+
+                        for (let safety = 0; safety < 999; safety++) {
+                            let line = Math.floor(oneLiners.length * Math.random());
+                            if (percentage < oneLiners[line][0] || percentage > oneLiners[line][1]) continue;
+                            prompts.push(oneLiners[line][2], 0);
+                            break;
                         }
 
                         prompts.push(`\nHere were your words for this game:`, 0);
@@ -440,7 +407,6 @@ class Socket {
                             else elm.innerText = prompts[i];
                             document.getElementById("endgameanalysis").appendChild(elm);
                         }
-                        console.log(prompts);
                         break;
                     }
                 }
