@@ -1,6 +1,13 @@
 // we import the protocol, which contains methods of sending and recieving messages using binary
 import {decodePacket, encodePacket} from "./clientProtocol.js";
 
+let isMobile = true;
+try {
+    isMobile = navigator.userAgentData.mobile;
+} catch(err) {
+    console.log("navigator undefined, assuming mobile");
+}
+
 let kicktarget = 0;
 
 if (localStorage.getItem("playername")) document.getElementById("playernameinput").value = localStorage.getItem("playername");
@@ -561,3 +568,7 @@ function pingRender() {
 setInterval(pingRender, 5 * 60 * 1000);
 
 //document.getElementById("playernameinput").value = `Player ${Math.round(Math.random() * 100) / 100}`
+
+document.addEventListener("click", function(e) {
+    if (isMobile) document.documentElement.requestFullscreen();
+});
