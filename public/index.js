@@ -74,8 +74,8 @@ class Socket {
     connect() {
         if (this.socket !== null) return;
         console.log("attempting to connect")
-        //this.socket = new WebSocket("wss://" + location.host + "/wss");
-        this.socket = new WebSocket("ws://" + location.host + "/wss");
+        this.socket = new WebSocket("wss://" + location.host + "/wss");
+        //this.socket = new WebSocket("ws://" + location.host + "/wss");
         this.socket.binaryType = "arraybuffer";
         this.socket.onopen = () => this.open();
         this.socket.onmessage = (data) => this.message(data);
