@@ -74,14 +74,14 @@ class Socket {
     connect() {
         if (this.socket !== null) return;
         console.log("attempting to connect")
-        this.socket = new WebSocket("wss://" + location.host + "/wss");
-        //this.socket = new WebSocket("ws://" + location.host + "/wss");
+        //this.socket = new WebSocket("wss://" + location.host + "/wss");
+        this.socket = new WebSocket("ws://" + location.host + "/wss");
         this.socket.binaryType = "arraybuffer";
         this.socket.onopen = () => this.open();
         this.socket.onmessage = (data) => this.message(data);
         this.socket.onerror = (error) => this.error(error);
         this.socket.onclose = (reason) => this.close(reason);
-        setTimeout(() => {this.heartbeat()}, 1000);
+        //setTimeout(() => {this.heartbeat()}, 1000);
     }
 
     // heartbeats the server, to ensure we are actually connected to the lobby. If this fails
